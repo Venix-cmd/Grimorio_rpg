@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grimório – campanhas e fichas de RPG</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#EDF0F4;--sf:#fff;--ink:#1B1F3B;--mut:#5B6385;--ac:#1F7A6B;--acx:#fff;--br:#B8862F;--er:#B23A2A;--ln:#CBD2DF;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14172B;--sf:#1D2140;--ink:#E7E9F6;--mut:#9AA2CC;--ac:#4FC3A8;--acx:#10231F;--br:#D9A84B;--er:#F08A78;--ln:#2F3560;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14172B;--sf:#1D2140;--ink:#E7E9F6;--mut:#9AA2CC;--ac:#4FC3A8;--acx:#10231F;--br:#D9A84B;--er:#F08A78;--ln:#2F3560;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;margin:.2em 0 .4em;line-height:1.15}
+h1{font-size:2.2rem}h2{font-size:1.5rem}h3{font-size:1.15rem}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px 60px}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--sf);border-bottom:1px solid var(--ln)}
+.brand{font:700 1.4rem Alegreya,serif;background:none;border:0;color:var(--ink);cursor:pointer;padding:0}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:var(--acx);padding:7px 14px;font-weight:500}
+button.g{background:none;color:var(--ink);border-color:var(--ln)}
+button.d{background:none;color:var(--er);border-color:var(--er)}
+button.cf{background:var(--er);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--br);outline-offset:2px}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:8px 10px}
+input:disabled,textarea:disabled{opacity:.75}
+label{display:block;font-weight:500;margin:10px 0 3px}
+.panel{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:16px;margin:14px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--sf);border:1px solid var(--ln);border-left:6px solid var(--ac);border-radius:6px;padding:12px 14px}
+.card.m{border-left-color:var(--br)}
+.mut{color:var(--mut);font-size:.92rem}
+.err{color:var(--er);font-weight:500}.ok{color:var(--ac);font-weight:500}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--ln);margin:14px 0;overflow-x:auto}
+.tabs button{background:none;color:var(--mut);border:0;border-bottom:3px solid transparent;border-radius:0;margin-bottom:-2px;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--br)}
+.ar{display:grid;grid-template-columns:2fr 1fr auto;gap:8px;margin:6px 0}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center;max-width:860px;margin:0 auto;padding:40px 16px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
+.die{width:100%;max-width:240px;display:block;margin:auto;transition:transform .5s}
+.die.spin{transform:rotate(360deg)}
+.dieb{background:none;border:0;padding:0;width:100%}
+.big{font:700 3rem Alegreya,serif}
+.crit{color:var(--br)}.fail{color:var(--er)}
+.tag{display:inline-block;font-size:.82rem;border:1px solid var(--br);color:var(--br);border-radius:10px;padding:0 8px;margin-left:6px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:6px;z-index:9}
+.inv{margin:10px 0;padding:14px 16px}
+.inv.off{opacity:.6;border-left-color:var(--ln)}.inv.off .code{text-decoration:line-through}
+.code{font:700 1.7rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:var(--br)}
+.pill{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid currentColor;border-radius:12px;padding:1px 10px}
+@media(prefers-reduced-motion:reduce){.die{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const API='http://localhost:3000'; // endereço da API (troque ao publicar o back-end)
+const TK='grimorio-token';
+let TOKEN=null;try{TOKEN=localStorage.getItem(TK)}catch(e){}
+let U=null,R={v:'home'},msg='',prevCf=null,lastRoll=null,FC=null,pend=false,timers={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=t=>new Date(t).toLocaleDateString('pt-BR');
+const hm=t=>new Date(t||Date.now()).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const val=id=>($(id)||{}).value||'';
+const setTok=t=>{TOKEN=t;try{t?localStorage.setItem(TK,t):localStorage.removeItem(TK)}catch(e){}};
+async function api(m,p,b){
+  let r;
+  try{r=await fetch(API+p,{method:m,headers:{'Content-Type':'application/json',...(TOKEN?{Authorization:'Bearer '+TOKEN}:{})},body:b?JSON.stringify(b):undefined})}
+  catch(e){const x=new Error('Não foi possível conectar à API em '+API+'. Ela está rodando?');x.net=1;throw x}
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok){const x=new Error(d.erro||'Erro '+r.status);x.status=r.status;throw x}
+  return d}
+const deb=(k,fn,ms)=>{clearTimeout(timers[k]);timers[k]=setTimeout(fn,ms)};
+function sure(k){if(prevCf===k)return true;R.cf=k;render();return false}
+const cb=(k,label,a,id,cls)=>R.cf===k?`<button class="cf" data-a="${a}" data-id="${id||''}">Confirmar</button>`:`<button class="${cls||'d'}" data-a="${a}" data-id="${id||''}">${label}</button>`;
+const die=n=>`<svg class="die" id="hd" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 93,28 93,72 50,96 7,72 7,28" fill="var(--sf)" stroke="var(--br)" stroke-width="3"/><polygon points="50,22 76,62 24,62" fill="none" stroke="var(--br)" stroke-width="1.5" opacity=".6"/><path d="M50 4V22M93 28L76 62M7 28L24 62M7 72L24 62M93 72L76 62M50 96V62" stroke="var(--br)" stroke-width="1.5" opacity=".6"/><text id="hn" x="50" y="58" text-anchor="middle" font-size="26" font-family="Alegreya,serif" font-weight="700" fill="var(--ink)">${n}</text></svg>`;
+
+function authV(){
+  const reg=R.mode==='reg';
+  return `<div class="hero"><div><button class="dieb" data-a="hero" aria-label="Rolar um d20">${die(20)}</button><p class="mut" style="text-align:center">Toque no dado.</p></div>
+  <div class="panel"><h1>Grimório</h1><p>Campanhas, fichas e dados da sua mesa de RPG em um só lugar.</p>
+  ${msg?`<p class="err" role="alert">${esc(msg)}</p>`:''}
+  ${reg?`<label for="rn">Nome</label><input id="rn" autocomplete="name">`:''}
+  <label for="re">E-mail</label><input id="re" type="email" autocomplete="email">
+  <label for="rp">Senha ${reg?'(mínimo 6 caracteres)':''}</label><input id="rp" type="password" autocomplete="${reg?'new-password':'current-password'}">
+  ${reg?`<label style="font-weight:400"><input id="rc" type="checkbox" style="width:auto"> Aceito o tratamento dos meus dados para usar o Grimório, conforme a LGPD. Posso excluir minha conta a qualquer momento.</label>`:''}
+  <div class="row" style="margin-top:14px"><button data-a="${reg?'register':'login'}">${reg?'Criar conta':'Entrar'}</button><button class="g" data-a="mode" data-id="${reg?'':'reg'}">${reg?'Já tenho conta':'Criar uma conta'}</button></div></div></div>`}
+
+/* ---------- views (buscam os dados na API) ---------- */
+const topbar=()=>`<div class="bar"><button class="brand" data-a="home">Grimório</button><div class="row"><button class="g" data-a="perfil">${esc(U.nome)}</button><button class="g" data-a="logout">Sair</button></div></div>`;
+const VIEWS={
+async home(){
+  const d=await api('GET','/campanhas');
+  const card=(c,m)=>`<div class="card ${m?'m':''}"><h3>${esc(c.nome)}${c.status!=='ativa'?'<span class="tag">encerrada</span>':''}</h3><div class="mut">${esc(c.sistema)}${m?'':' · mestre: '+esc(c.mestre.nome)}</div><p>${esc(c.resumo)}</p><button data-a="camp" data-id="${c.id}">Abrir campanha</button></div>`;
+  return `<h2>Minhas campanhas</h2>
+  <details class="panel" ${R.nc?'open':''}><summary><b>Criar campanha</b></summary>
+  <label for="cn">Nome da campanha</label><input id="cn"><label for="cs">Sistema de RPG</label><input id="cs" placeholder="Ex.: D&amp;D 5e, Tormenta20, sistema próprio">
+  <label for="cr">Resumo</label><textarea id="cr" rows="3"></textarea><div style="margin-top:12px"><button data-a="newCamp">Criar campanha</button></div></details>
+  <div class="panel"><label for="jc" style="margin-top:0">Recebeu um convite? Cole o link ou o código</label><div class="row"><input id="jc" placeholder="Ex.: K7MQ-3XPD" style="flex:1;min-width:200px"><button class="g" data-a="join">Ver convite</button></div></div>
+  <h3>Que eu mestro</h3>${d.mestro.length?`<div class="grid">${d.mestro.map(c=>card(c,1)).join('')}</div>`:'<p class="mut">Você ainda não mestra nenhuma campanha. Use “Criar campanha” acima.</p>'}
+  <h3 style="margin-top:22px">Que eu jogo</h3>${d.jogando.length?`<div class="grid">${d.jogando.map(c=>card(c,0)).join('')}</div>`:'<p class="mut">Você ainda não entrou em nenhuma campanha. Peça um link de convite ao seu mestre.</p>'}`},
+async camp(){
+  const p='/campanhas/'+R.id,c=await api('GET',p),M=c.papel==='mestre',on=c.status==='ativa',t=R.tab||'fichas';
+  const tabs=[['fichas','Fichas'],['dados','Dados'],['mesa','Mesa']].concat(M?[['notas','Notas do mestre']]:[]);
+  let b='';
+  if(t==='fichas'){const l=await api('GET',p+'/fichas');
+    b=(on?`<button data-a="newF">${M?'Nova ficha de inimigo':'Nova ficha'}</button>`:'')+(l.length?`<div class="grid" style="margin-top:12px">${l.map(f=>`<div class="card ${f.donoId===c.mestre.id?'m':''}"><h3>${esc(f.nome)}${f.donoId===c.mestre.id?'<span class="tag">mestre</span>':''}</h3><div class="mut">${esc(f.donoNome)} · vida ${f.vida}/${f.vidaMax}</div><div class="row" style="margin-top:8px"><button data-a="openF" data-id="${f.id}">${f.donoId===U.id&&on?'Editar':'Ver'}</button>${f.donoId===U.id&&on?cb('df'+f.id,'Excluir','delF',f.id):''}</div></div>`).join('')}</div>`:'<p class="mut">Nenhuma ficha ainda. Crie a primeira para começar.</p>')}
+  else if(t==='dados'){const H=await api('GET',p+'/rolagens');
+    b=`<div class="panel">${on?`<div class="row"><input id="dx" value="1d20" aria-label="Dados, ex.: 2d6+3" style="max-width:160px"><button data-a="roll">Rolar</button>${['d4','d6','d8','d10','d12','d20','d100'].map(d=>`<button class="g" data-a="quick" data-id="1${d}">${d}</button>`).join('')}</div><p class="mut">Use o formato 2d6+3. O servidor sorteia e registra no histórico da mesa.</p>`:'<p class="mut">Campanha encerrada: rolagens desativadas.</p>'}
+    ${lastRoll?`<div class="big ${lastRoll.crit}">${lastRoll.total}</div><div class="mut">${esc(lastRoll.expressao)} → [${lastRoll.resultados.join(', ')}]${lastRoll.modificador?(lastRoll.modificador>0?' +':' ')+lastRoll.modificador:''}</div>`:''}</div>
+    <h3>Histórico</h3>${H.length?H.map(r=>`<div class="card" style="margin:6px 0"><b>${esc(r.autor.nome)}</b> rolou ${esc(r.expressao)}: <b>${r.total}</b> <span class="mut">[${r.resultados.join(', ')}] · ${hm(r.criadaEm)}</span></div>`).join(''):'<p class="mut">Ninguém rolou dados ainda.</p>'}`}
+  else if(t==='mesa'){
+    b=`<h3>Jogadores</h3>${c.jogadores.length?c.jogadores.map(j=>`<div class="row card" style="margin:6px 0;justify-content:space-between"><span>${esc(j.nome)}</span>${M&&on?cb('rm'+j.id,'Remover','rm',j.id):''}</div>`).join(''):'<p class="mut">Nenhum jogador entrou ainda.</p>'}`;
+    if(M&&on){const inv=await api('GET',p+'/convites');
+      b+=`<h3 style="margin-top:20px">Convites</h3><div class="panel"><div class="row"><div><label for="id" style="margin-top:0">Validade (dias)</label><input id="id" type="number" min="1" value="7" style="width:110px"></div><div><label for="im" style="margin-top:0">Máximo de usos</label><input id="im" type="number" min="1" value="5" style="width:110px"></div><button data-a="gen" style="align-self:end">Gerar link</button></div></div>`;
+      b+=inv.map(i=>{const ok=i.status==='ativo';return `<div class="card inv${ok?'':' off'}"><div class="row" style="justify-content:space-between"><span class="code" aria-label="Código do convite">${esc(i.token)}</span><span class="pill ${ok?'ok':'err'}">${i.status}</span></div><div class="mut" style="margin:4px 0 12px">Válido até ${fmt(i.expiraEm)} · ${i.usosAtuais} de ${i.usosMaximos} usos</div>${ok?`<div class="row"><button data-a="copy" data-id="${i.token}">Copiar link</button><button class="g" data-a="copyc" data-id="${i.token}">Copiar código</button><button class="d" data-a="rev" data-id="${i.token}">Revogar</button></div>`:''}</div>`}).join('');
+      b+=`<div style="margin-top:22px">${cb('end','Encerrar campanha','end')} <span class="mut">A campanha vira somente leitura.</span></div>`}}
+  else if(t==='notas'&&M){const n=await api('GET',p+'/notas');b=`<p class="mut">Só você vê estas notas. Salvas automaticamente.</p><textarea id="nt" rows="12" aria-label="Notas do mestre" ${on?'':'disabled'}>${esc(n.notas)}</textarea>`}
+  return `<button class="g" data-a="home">← Campanhas</button><h2 style="margin-top:12px">${esc(c.nome)}${on?'':'<span class="tag">encerrada</span>'}</h2><div class="mut">${esc(c.sistema)} · mestre: ${esc(c.mestre.nome)}</div><p>${esc(c.resumo)}</p>
+  <div class="tabs" role="tablist">${tabs.map(x=>`<button role="tab" class="${t===x[0]?'on':''}" data-a="tab" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>${b}`},
+async ficha(){
+  const [f,c]=await Promise.all([api('GET',`/campanhas/${R.id}/fichas/${R.fid}`),api('GET','/campanhas/'+R.id)]);
+  FC=f;pend=false;
+  const ed=f.donoId===U.id&&c.status==='ativa',d=ed?'':'disabled',M=c.papel==='mestre';
+  return `<button class="g" data-a="back">← ${esc(c.nome)}</button>
+  <div id="fichaForm" class="panel"><div class="row" style="justify-content:space-between"><h2>Ficha de personagem</h2><span id="st" class="mut" role="status">${ed?'Alterações salvas automaticamente':'Somente leitura'}</span></div>
+  ${!ed&&M?'<p class="mut">Como mestre, você vê a ficha sem editá-la. Use o campo de anotação abaixo.</p>':''}
+  <label for="fn">Nome do personagem</label><input id="fn" value="${esc(f.nome)}" ${d}>
+  <div class="row"><div><label for="hp">Vida atual</label><input id="hp" type="number" value="${f.vida}" ${d} style="width:110px"></div><div><label for="hm">Vida máxima</label><input id="hm" type="number" value="${f.vidaMax}" ${d} style="width:110px"></div></div>
+  <label>Atributos</label>${f.atributos.map(a=>`<div class="ar"><input class="ak" value="${esc(a[0])}" aria-label="Nome do atributo" ${d}><input value="${esc(a[1])}" aria-label="Valor" ${d}>${ed?'<button class="d" data-a="delA" aria-label="Remover atributo">×</button>':'<span></span>'}</div>`).join('')}
+  ${ed?'<button class="g" data-a="addA">Adicionar atributo</button>':''}
+  <label for="fi">Itens (um por linha)</label><textarea id="fi" rows="4" ${d}>${esc(f.itens)}</textarea>
+  <label for="fa">Habilidades (uma por linha)</label><textarea id="fa" rows="4" ${d}>${esc(f.habilidades)}</textarea>
+  <label for="fh">História do personagem</label><textarea id="fh" rows="6" ${d}>${esc(f.historia)}</textarea></div>
+  ${M&&c.status==='ativa'&&f.anotacaoMestre!==undefined?`<div class="panel"><label for="fnote" style="margin-top:0">Anotação do mestre sobre esta ficha</label><textarea id="fnote" rows="4">${esc(f.anotacaoMestre)}</textarea></div>`:''}`},
+async perfil(){return `<button class="g" data-a="home">← Campanhas</button><h2 style="margin-top:12px">Meu perfil</h2><div class="panel"><label for="pn" style="margin-top:0">Nome</label><input id="pn" value="${esc(U.nome)}"><label for="pe">E-mail</label><input id="pe" type="email" value="${esc(U.email)}"><div style="margin-top:12px"><button data-a="saveP">Salvar perfil</button></div></div>
+<div class="panel"><h3>Excluir minha conta</h3><p class="mut">Remove seus dados pessoais, suas fichas e as campanhas que você mestra. Não dá para desfazer.</p>${cb('acc','Excluir minha conta','delAcc')}</div>`},
+async accept(){
+  try{const d=await api('GET','/convites/'+R.code);
+    return `<h2>Convite para jogar</h2><div class="card"><h3>${esc(d.campanha.nome)}</h3><div class="mut">${esc(d.campanha.sistema)} · mestre: ${esc(d.campanha.mestre)}</div><p>${esc(d.campanha.resumo)}</p><div class="row"><button data-a="accept">Entrar na campanha</button><button class="g" data-a="home">Agora não</button></div></div>`
+  }catch(e){if(e.status===410)return `<h2>Convite indisponível</h2><p class="err">${esc(e.message)}</p><button data-a="home">Ir para minhas campanhas</button>`;throw e}}
+};
+async function render(){
+  const app=$('app');
+  if(location.hash.startsWith('#convite-'))R={v:'accept',code:location.hash.slice(9)};
+  if(!TOKEN){if(R.v==='accept'&&!msg)msg='Entre ou crie uma conta para aceitar o convite.';app.innerHTML=authV();msg='';return}
+  try{
+    if(!U)U=await api('GET','/perfil');
+    const html=await VIEWS[R.v]();
+    app.innerHTML=topbar()+'<main class="wrap">'+(msg?`<p class="err" role="alert">${esc(msg)}</p>`:'')+html+`<p class="mut" style="margin-top:40px">Conectado à API: ${esc(API)}</p></main>`;msg='';
+  }catch(e){
+    if(e.status===401){setTok(null);U=null;R={v:'home'};msg=e.message;return render()}
+    msg=e.message;
+    if(e.status&&R.v!=='home'){R={v:'home'};return render()}
+    app.innerHTML=(U?topbar():'')+`<main class="wrap"><p class="err" role="alert">${esc(msg)}</p><button data-a="retry">Tentar de novo</button></main>`;msg='';
+  }
+}
+function fail(x){if(x.status===401&&TOKEN){setTok(null);U=null;R={v:'home'}}msg=x.message;render()}
+function cp(t,ok){try{navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('Não deu para copiar'))}catch(e){toast('Não deu para copiar')}}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1800)}
+
+/* ---------- ficha: coleta e autosave (RF11) ---------- */
+function collect(){if(!FC)return;FC.nome=val('fn');FC.vida=+val('hp')||0;FC.vidaMax=+val('hm')||0;
+  FC.atributos=[...document.querySelectorAll('#fichaForm .ar')].map(r=>[r.children[0].value,r.children[1].value]);
+  FC.itens=val('fi');FC.habilidades=val('fa');FC.historia=val('fh')}
+async function flush(){
+  if(!pend||!FC)return;const f=FC,s=()=>$('st');
+  try{await api('PUT',`/campanhas/${R.id}/fichas/${f.id}`,{nome:f.nome.trim()||'Sem nome',atributos:f.atributos,vida:f.vida,vidaMax:f.vidaMax,itens:f.itens,habilidades:f.habilidades,historia:f.historia});pend=false;if(s())s().textContent='Salvo às '+hm()}
+  catch(e){if(e.net){if(s())s().textContent='Pendente de sincronização';deb('retry',flush,8000)}else{pend=false;if(s())s().textContent='Erro ao salvar: '+e.message}}}
+
+/* ---------- ações ---------- */
+async function roll(expr){const r=await api('POST',`/campanhas/${R.id}/rolagens`,{expressao:expr});lastRoll={...r,crit:r.natural==='critico'?'crit':r.natural==='falha'?'fail':''};render()}
+const H={
+  mode(id){R.mode=id;msg='';render()},
+  async register(){if(!$('rc').checked){msg='Aceite o tratamento de dados para criar a conta.';return render()}
+    const d=await api('POST','/auth/cadastro',{nome:val('rn'),email:val('re'),senha:val('rp'),consentimento:true});setTok(d.token);U=d.usuario;R={v:'home'};render()},
+  async login(){const d=await api('POST','/auth/login',{email:val('re'),senha:val('rp')});setTok(d.token);U=d.usuario;if(R.v!=='accept')R={v:'home'};render()},
+  async logout(){await flush();setTok(null);U=null;R={v:'home'};history.replaceState(null,'',location.pathname);render()},
+  hero(){const n=1+Math.floor(Math.random()*20);$('hd').classList.add('spin');setTimeout(()=>{$('hd').classList.remove('spin');$('hn').textContent=n},250);setTimeout(()=>$('hd')&&$('hd').classList.remove('spin'),520)},
+  retry(){render()},
+  async home(){await flush();history.replaceState(null,'',location.pathname);R={v:'home'};render()},
+  perfil(){R={v:'perfil'};render()},
+  async saveP(){U=await api('PUT','/perfil',{nome:val('pn'),email:val('pe')});toast('Perfil salvo');render()},
+  async delAcc(){if(!sure('acc'))return;await api('DELETE','/perfil');setTok(null);U=null;R={v:'home'};render()},
+  async newCamp(){R.nc=1;const c=await api('POST','/campanhas',{nome:val('cn'),sistema:val('cs')||'Sistema livre',resumo:val('cr')});R={v:'camp',id:c.id,tab:'fichas'};render()},
+  camp(id){R={v:'camp',id,tab:'fichas'};lastRoll=null;render()},
+  tab(id){R.tab=id;render()},
+  async back(){await flush();R={v:'camp',id:R.id,tab:'fichas'};render()},
+  async newF(){const f=await api('POST',`/campanhas/${R.id}/fichas`,{nome:'Novo personagem',atributos:[['Força','10'],['Destreza','10'],['Mente','10']],vida:10,vidaMax:10});R={v:'ficha',id:R.id,fid:f.id};render()},
+  openF(id){R={v:'ficha',id:R.id,fid:id};render()},
+  async delF(id){if(!sure('df'+id))return;await api('DELETE',`/campanhas/${R.id}/fichas/${id}`);render()},
+  async addA(){collect();FC.atributos.push(['','']);pend=true;await flush();render()},
+  async delA(id,el){collect();const i=[...document.querySelectorAll('#fichaForm .ar')].indexOf(el.closest('.ar'));FC.atributos.splice(i,1);pend=true;await flush();render()},
+  roll(){return roll(val('dx'))},quick(id){return roll(id)},
+  async gen(){await api('POST',`/campanhas/${R.id}/convites`,{dias:+val('id')||7,usosMaximos:+val('im')||5});render()},
+  async rev(id){await api('DELETE',`/campanhas/${R.id}/convites/${id}`);render()},
+  copy(id){cp(location.href.split('#')[0]+'#convite-'+id,'Link copiado')},copyc(id){cp(id,'Código copiado')},
+  async rm(id){if(!sure('rm'+id))return;await api('DELETE',`/campanhas/${R.id}/jogadores/${id}`);render()},
+  async end(){if(!sure('end'))return;await api('POST',`/campanhas/${R.id}/encerrar`);render()},
+  join(){const v=val('jc').trim(),k=v.includes('convite-')?v.split('convite-')[1]:v;if(!k){msg='Cole o link ou o código do convite.';return render()}location.hash='#convite-'+k.toUpperCase().replace(/[^A-Z0-9-]/g,'')},
+  async accept(){const c=await api('POST',`/convites/${R.code}/aceitar`);history.replaceState(null,'',location.pathname);R={v:'camp',id:c.id,tab:'fichas'};toast('Você entrou na campanha');render()}
+};
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;prevCf=R.cf;R.cf=null;
+  const f=H[el.dataset.a];if(f)try{await f(el.dataset.id,el)}catch(x){fail(x)}});
+document.addEventListener('input',e=>{const t=e.target;if(!U)return;
+  if(t.id==='nt')deb('nt',()=>api('PUT',`/campanhas/${R.id}/notas`,{notas:t.value}).catch(fail),800);
+  else if(t.id==='fnote')deb('fn',()=>api('PUT',`/campanhas/${R.id}/fichas/${R.fid}/anotacao`,{texto:t.value}).catch(fail),800);
+  else if(FC&&FC.donoId===U.id&&t.closest('#fichaForm')){collect();pend=true;const s=$('st');if(s)s.textContent=navigator.onLine?'Salvando…':'Pendente de sincronização';deb('f',flush,800)}});
+addEventListener('online',flush);
+addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>
