@@ -1,0 +1,14 @@
+{
+  "name": "grimorio-api",
+  "version": "0.1.0",
+  "description": "API REST do Grimório – campanhas e fichas de RPG (ECOT11A)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22.13" },
+  "license": "MIT"
+}
