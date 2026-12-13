@@ -33,18 +33,8 @@ Para definir o segredo crie uma frase longa e aleatoria na variavel JWT_SECRET.
 Com o servidor rodando, dê dois cliques em `grimorio-rpg.html` para abrir no navegador.
 O site usa a API em `http://localhost:3000` (endereço na primeira linha do script do HTML).
 
-### 4. Roteiro rápido de teste
 
-1. Clique em **Criar uma conta**, aceite o termo e crie a conta do mestre.
-2. Em **Criar campanha**, informe nome, sistema e resumo.
-3. Abra a campanha, vá na aba **Mesa** e clique em **Gerar link**. Copie o código do convite.
-4. Clique em **Sair** e crie uma segunda conta (jogador).
-5. Na tela inicial, cole o código em **Recebeu um convite?** e entre na campanha.
-6. Crie uma **ficha**, edite e veja o aviso de salvamento automático.
-7. Na aba **Dados**, role `1d20` ou `2d6+3`.
-8. Entre de novo como mestre: a ficha do jogador aparece em modo leitura, com campo de anotação.
-
-### 5. Testes automatizados
+### 4. Testes automatizados
 
 ```bash
 npm test
@@ -53,7 +43,7 @@ npm test
 São 10 testes da API (autenticação, permissões do mestre e do jogador, convites, fichas, dados, exclusão de conta).
 
 
-### 6. Ver os dados gravados
+### 5. Ver os dados gravados
 
 ```bash
 node ver-banco.js            # todas as tabelas
